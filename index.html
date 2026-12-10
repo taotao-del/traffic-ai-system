@@ -1,0 +1,307 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>树莓派交通标志智能监测系统（MySQL 完整版）</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid #334155;
+    }
+    header h1 { font-size: 24px; color: #38bdf8; }
+    header .sub { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+    .badge {
+      background: #064e3b; color: #34d399; padding: 6px 12px;
+      border-radius: 999px; font-size: 13px; font-weight: 600;
+    }
+    .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 14px; padding: 20px; margin-bottom: 20px;
+    }
+    .card h2 { font-size: 16px; margin-bottom: 14px; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+    .form-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input {
+      background: #0f172a; border: 1px solid #475569; color: #f8fafc;
+      padding: 10px 12px; border-radius: 8px; font-size: 14px; flex: 1; min-width: 110px;
+    }
+    input:focus { outline: none; border-color: #38bdf8; }
+    button {
+      background: #0284c7; color: #fff; border: none; padding: 10px 16px;
+      border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #0369a1; }
+    button.green { background: #059669; }
+    button.green:hover { background: #047857; }
+    button.purple { background: #7c3aed; }
+    button.purple:hover { background: #6d28d9; }
+    button.red { background: #dc2626; padding: 5px 10px; font-size: 12px; }
+    button.red:hover { background: #b91c1c; }
+    button.gray { background: #475569; }
+    button.gray:hover { background: #334155; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { padding: 10px 6px; text-align: left; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 600; }
+    .conf-high { color: #34d399; font-weight: 700; }
+    .conf-low { color: #fbbf24; font-weight: 700; }
+    .loc-tag { background: #1e3a8a; color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .loc-null { background: #3f3f46; color: #a1a1aa; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+    .stats-wrap { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat-pill {
+      background: #0f172a; border: 1px solid #334155; border-radius: 10px;
+      padding: 10px 14px; min-width: 110px;
+    }
+    .stat-pill .label { font-size: 12px; color: #94a3b8; }
+    .stat-pill .num { font-size: 20px; font-weight: 700; color: #38bdf8; margin-top: 4px; }
+    .ai-box {
+      margin-top: 14px; background: #0f172a; border-left: 4px solid #8b5cf6;
+      padding: 14px; border-radius: 8px; line-height: 1.6; font-size: 14px; min-height: 54px;
+      white-space: pre-wrap;
+    }
+    .xray {
+      background: #020617; border: 1px solid #1e40af; border-radius: 12px;
+      padding: 16px; font-family: Consolas, monospace; font-size: 13px;
+    }
+    .xray-title { color: #60a5fa; font-weight: 700; margin-bottom: 10px; font-family: "Microsoft YaHei", sans-serif; }
+    .xray-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #1e293b; }
+    .xray-item:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-weight: 700; font-size: 11px; margin-right: 6px; }
+    .tag-GET { background: #1d4ed8; color: #fff; }
+    .tag-POST { background: #059669; color: #fff; }
+    .tag-DELETE { background: #dc2626; color: #fff; }
+    .json-raw { color: #a7f3d0; margin-top: 6px; word-break: break-all; white-space: pre-wrap; }
+    .hint { color: #94a3b8; font-size: 12px; margin-top: 4px; font-family: "Microsoft YaHei", sans-serif; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>🚦 树莓派交通标志智能监测系统（MySQL 完整版）</h1>
+        <div class="sub">驱动后端：你亲手写的 <b>main.py</b>（FastAPI + MySQL 8.4 多表 LEFT JOIN + DeepSeek AI + RAG）</div>
+      </div>
+      <div class="badge">● MySQL 8.4 + FastAPI 在线</div>
+    </header>
+
+    <div class="grid">
+      <!-- 左侧：数据操作区 -->
+      <div>
+        <div class="card">
+          <h2>📤 1. 模拟树莓派上传识别结果（调用 POST /upload）</h2>
+          <div class="form-row">
+            <input id="inSign" placeholder="标志名，如 限速60" value="限速60" />
+            <input id="inConf" type="number" step="0.01" placeholder="置信度，如 0.96" value="0.96" />
+            <input id="inDevice" placeholder="设备名（树莓派一号 / 二号）" value="树莓派一号" />
+            <button class="green" onclick="uploadSign()">存入 MySQL</button>
+          </div>
+          <div class="hint">💡 试试把设备名改成“树莓派一号 / 树莓派二号”，或者乱填“树莓派99号”，观察下面 LEFT JOIN 路口列的变化！</div>
+        </div>
+
+        <div class="card">
+          <h2>📋 2. MySQL 多表联查记录（sign LEFT JOIN devices）</h2>
+          <div class="form-row" style="margin-bottom: 8px;">
+            <input id="inMinConf" type="number" step="0.01" placeholder="最低置信度" value="0.92" style="max-width: 140px;" />
+            <button onclick="loadHigh()">只看高置信度</button>
+            <button class="gray" onclick="loadRecords()">查看全部记录</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>交通标志</th>
+                <th>置信度</th>
+                <th>设备</th>
+                <th>安装路口 (JOIN)</th>
+                <th>负责人 (JOIN)</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="recordBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>📊 3. MySQL 分组统计与 AI 安全日报（/stats & /ai-summary）</h2>
+          <div class="stats-wrap" id="statsWrap"></div>
+          <div style="margin-top: 14px;">
+            <button style="background:#d97706;" onclick="askSummary()">✨ 让 AI 读 MySQL 生成今日安全日报</button>
+          </div>
+          <div class="ai-box" id="summaryBox" style="border-left-color:#f59e0b;">点击上方按钮，让 DeepSeek 结合 MySQL 里的真实统计数据，为你自动撰写《今日道路安全监测日报》！</div>
+        </div>
+      </div>
+
+      <!-- 右侧：DeepSeek AI 助手 + 幕后 API 透视窗 -->
+      <div>
+        <div class="card">
+          <h2>🤖 4. DeepSeek AI 安全驾驶助手（调用 GET /ai-advice）</h2>
+          <div class="form-row">
+            <input id="inAiSign" placeholder="输入交通标志，如 禁止左转" value="禁止左转" />
+            <button class="purple" onclick="askAi()">问 AI 驾驶建议</button>
+          </div>
+          <div class="ai-box" id="aiBox">点击上面按钮，让你的 MySQL 后端去问 DeepSeek 大模型吧！</div>
+        </div>
+
+        <div class="card">
+          <h2>📚 5. 交通法规 RAG 知识库问答（调用 GET /ai-rag）</h2>
+          <div class="form-row">
+            <input id="inRag" placeholder="问专属交规，如 校园限速多少，谁发提醒？" value="校园限速多少，谁发提醒？" />
+            <button style="background:#0d9488;" onclick="askRag()">翻手册问 AI</button>
+          </div>
+          <div class="ai-box" id="ragBox" style="border-left-color:#14b8a6;">点击按钮体验“开卷考试”：后端先翻 rules.txt 找资料，再让 DeepSeek 严格按资料回答！</div>
+        </div>
+
+        <div class="card">
+          <h2>🔍 幕后 API 实时透视窗（看清网页如何调用 MySQL 后端）</h2>
+          <div class="xray" id="xrayLog">
+            <div class="xray-title">每次点击按钮，实时显示网页调用了你 main.py 里的哪一个 API：</div>
+            <div id="xrayList" class="hint">等待你的第一次点击...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const logs = [];
+
+    function addXray(method, path, pyFunc, rawJson) {
+      logs.unshift({ method, path, pyFunc, rawJson, time: new Date().toLocaleTimeString() });
+      if (logs.length > 5) logs.pop();
+      document.getElementById("xrayList").innerHTML = logs.map(item => `
+        <div class="xray-item">
+          <div><span class="tag tag-${item.method}">${item.method}</span><b>${item.path}</b> <span style="color:#64748b">(${item.time})</span></div>
+          <div class="hint">👉 触发了你 main.py 里的 <b>${item.pyFunc}</b></div>
+          <div class="json-raw">后端返回的原始 JSON：${JSON.stringify(item.rawJson)}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderRows(rows) {
+      const body = document.getElementById("recordBody");
+      if (!rows || rows.length === 0) {
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">暂无记录，快在上面上传一条试试！</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(r => `
+        <tr>
+          <td>#${r.id}</td>
+          <td><b>${r.name}</b></td>
+          <td class="${r.conf >= 0.9 ? 'conf-high' : 'conf-low'}">${r.conf}</td>
+          <td>${r.device}</td>
+          <td>${r.location ? `<span class="loc-tag">${r.location}</span>` : `<span class="loc-null">未登记 (NULL)</span>`}</td>
+          <td>${r.owner ? r.owner : `<span style="color:#64748b">NULL</span>`}</td>
+          <td><button class="red" onclick="deleteRecord(${r.id})">删除</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadRecords() {
+      const res = await fetch("/records");
+      const data = await res.json();
+      renderRows(data.records);
+      addXray("GET", "/records", "get_records()（MySQL LEFT JOIN 多表联查）", data);
+      loadStats();
+    }
+
+    async function loadStats() {
+      const res = await fetch("/stats");
+      const data = await res.json();
+      const wrap = document.getElementById("statsWrap");
+      if (!data.stats || data.stats.length === 0) {
+        wrap.innerHTML = `<div class="hint">暂无统计数据</div>`;
+        return;
+      }
+      wrap.innerHTML = data.stats.map(s => `
+        <div class="stat-pill">
+          <div class="label">${s.name}</div>
+          <div class="num">${s.cnt} 次</div>
+        </div>
+      `).join("");
+    }
+
+    async function loadHigh() {
+      const minConf = document.getElementById("inMinConf").value || "0.92";
+      const path = `/high?min_conf=${encodeURIComponent(minConf)}`;
+      const res = await fetch(path);
+      if (!res.ok) { alert("提示：/high 接口还没加到 main.py 里，下一步马上加上！"); return; }
+      const data = await res.json();
+      renderRows(data.records);
+      addXray("GET", path, "get_high()（MySQL LEFT JOIN + WHERE conf >= %s）", data);
+    }
+
+    async function uploadSign() {
+      const sign = document.getElementById("inSign").value.trim();
+      const conf = parseFloat(document.getElementById("inConf").value);
+      const device = document.getElementById("inDevice").value.trim();
+      if (!sign || isNaN(conf)) { alert("请填写完整的标志名和数字置信度！"); return; }
+      const res = await fetch("/upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sign, conf, device })
+      });
+      const data = await res.json();
+      addXray("POST", "/upload", "upload_sign()（INSERT INTO 写入 MySQL）", data);
+      loadRecords();
+    }
+
+    async function deleteRecord(id) {
+      const path = `/records/${id}`;
+      const res = await fetch(path, { method: "DELETE" });
+      const data = await res.json();
+      addXray("DELETE", path, "delete_record()（DELETE FROM MySQL 按ID删除）", data);
+      loadRecords();
+    }
+
+    async function askAi() {
+      const sign = document.getElementById("inAiSign").value.trim();
+      if (!sign) return;
+      const box = document.getElementById("aiBox");
+      box.innerText = "🤖 DeepSeek 正在思考驾驶建议，请稍等 2 秒...";
+      const path = `/ai-advice?sign=${encodeURIComponent(sign)}`;
+      const res = await fetch(path);
+      if (!res.ok) { box.innerText = "提示：/ai-advice 接口还没加到 main.py 里，下一步马上加上！"; return; }
+      const data = await res.json();
+      box.innerText = `🚦 【${data.sign}】AI 驾驶提醒：\n${data.advice}`;
+      addXray("GET", `/ai-advice?sign=${sign}`, "get_ai_advice()（调用 DeepSeek 大模型）", data);
+    }
+
+    async function askSummary() {
+      const box = document.getElementById("summaryBox");
+      box.innerText = "📊 正在读取 MySQL 统计并请 DeepSeek 撰写监测日报，请稍等 2 秒...";
+      const res = await fetch("/ai-summary");
+      if (!res.ok) { box.innerText = "提示：/ai-summary 接口还没加到 main.py 里，下一步马上加上！"; return; }
+      const data = await res.json();
+      box.innerText = `📋 《今日道路安全监测日报》\n${data.report}`;
+      addXray("GET", "/ai-summary", "get_ai_summary()（查 MySQL 统计 + 喂给 DeepSeek 写日报）", data);
+    }
+
+    async function askRag() {
+      const q = document.getElementById("inRag").value.trim();
+      if (!q) return;
+      const box = document.getElementById("ragBox");
+      box.innerText = "📚 正在翻查 rules.txt 并请 DeepSeek 结合资料回答，请稍等 2 秒...";
+      const path = `/ai-rag?question=${encodeURIComponent(q)}`;
+      const res = await fetch(path);
+      if (!res.ok) { box.innerText = "提示：/ai-rag 接口还没加到 main.py 里，下一步马上加上！"; return; }
+      const data = await res.json();
+      box.innerText = `📖 翻书命中了 ${data.matched_count} 段资料：\n${data.answer}`;
+      addXray("GET", `/ai-rag?question=${q}`, "get_ai_rag()（翻 rules.txt + RAG 开卷问答）", data);
+    }
+
+    loadRecords();
+  </script>
+</body>
+</html>
+
